@@ -1,0 +1,174 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SystemRole {
+  SYSTEM_ADMIN
+  USER
+}
+
+enum ProjectRole {
+  PROJECT_MANAGER
+  EDITOR
+  VIEWER
+}
+
+enum ColumnSource {
+  BASALAM
+  OVERLAY
+}
+
+enum ColumnKind {
+  TEXT
+  NUMBER
+  BOOLEAN
+  DATE
+  JSON
+}
+
+enum SyncRunStatus {
+  PENDING
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+model User {
+  id              String              @id @default(cuid())
+  name            String
+  username        String              @unique
+  passwordHash    String
+  systemRole      SystemRole          @default(USER)
+  createdProjects Project[]           @relation("ProjectCreator")
+  memberships     ProjectMembership[]
+  auditLogs       AuditLog[]
+  syncRuns        SyncRun[]           @relation("SyncRunExecutor")
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+}
+
+model Project {
+  id             String              @id @default(cuid())
+  name           String
+  slug           String              @unique
+  description    String?
+  createdById    String
+  createdBy      User                @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  memberships    ProjectMembership[]
+  columns        ProjectColumn[]
+  basalamRecords BasalamRecord[]
+  rows           ProjectRow[]
+  syncConfig     SyncConfig?
+  syncRuns       SyncRun[]
+  auditLogs      AuditLog[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+}
+
+model ProjectMembership {
+  id        String      @id @default(cuid())
+  projectId String
+  userId    String
+  role      ProjectRole
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([projectId, userId])
+  @@index([userId])
+}
+
+model ProjectColumn {
+  id         String       @id @default(cuid())
+  projectId  String
+  key        String
+  label      String
+  kind       ColumnKind
+  source     ColumnSource
+  isEditable Boolean      @default(true)
+  isRequired Boolean      @default(false)
+  order      Int
+  config     Json?
+  project    Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@unique([projectId, key])
+  @@index([projectId, order])
+}
+
+model BasalamRecord {
+  id             String      @id @default(cuid())
+  projectId      String
+  externalId     String
+  rawData        Json
+  normalizedData Json?
+  importedAt     DateTime    @default(now())
+  project        Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  row            ProjectRow?
+
+  @@unique([projectId, externalId])
+}
+
+model ProjectRow {
+  id              String         @id @default(cuid())
+  projectId       String
+  basalamRecordId String?        @unique
+  overlayData     Json?
+  isManual        Boolean        @default(false)
+  project         Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  basalamRecord   BasalamRecord? @relation(fields: [basalamRecordId], references: [id], onDelete: SetNull)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([projectId])
+}
+
+model SyncConfig {
+  id         String   @id @default(cuid())
+  projectId  String   @unique
+  isEnabled  Boolean  @default(false)
+  settings   Json?
+  lastRunAt  DateTime?
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model SyncRun {
+  id              String       @id @default(cuid())
+  projectId       String
+  triggeredById   String?
+  status          SyncRunStatus
+  recordsFetched  Int          @default(0)
+  recordsUpserted Int          @default(0)
+  errorMessage    String?
+  startedAt       DateTime     @default(now())
+  finishedAt      DateTime?
+  project         Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  triggeredBy     User?        @relation("SyncRunExecutor", fields: [triggeredById], references: [id], onDelete: SetNull)
+
+  @@index([projectId, startedAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  projectId  String?
+  actorId    String
+  action     String
+  entityType String
+  entityId   String
+  payload    Json?
+  actor      User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  project    Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([actorId, createdAt])
+}
