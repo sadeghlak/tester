@@ -3,6 +3,11 @@
 import { FormEvent, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { SurfaceCard } from "@/components/ui/surface-card";
+
+const inputClassName =
+  "h-11 rounded-2xl border border-slate-200 bg-white px-4 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-slate-300 focus:ring-4 focus:ring-slate-100";
 
 type LoginFormProps = {
   callbackUrl?: string;
@@ -41,41 +46,60 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
-      <div className="flex flex-col gap-2">
-        <label htmlFor="username" className="text-sm font-medium text-slate-700">
-          نام کاربری
-        </label>
-        <input
-          id="username"
-          name="username"
-          type="text"
-          required
-          className="h-11 rounded-2xl border border-slate-200 px-4 outline-none transition focus:border-slate-400"
-          placeholder="admin"
-        />
-      </div>
-      <div className="flex flex-col gap-2">
-        <label htmlFor="password" className="text-sm font-medium text-slate-700">
-          رمز عبور
-        </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          required
-          className="h-11 rounded-2xl border border-slate-200 px-4 outline-none transition focus:border-slate-400"
-          placeholder="••••••••"
-        />
-      </div>
-      {error ? <p className="text-sm text-rose-600">{error}</p> : null}
-      <button
-        type="submit"
-        disabled={isPending}
-        className="h-11 rounded-2xl bg-slate-950 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400"
-      >
-        {isPending ? "در حال ورود..." : "ورود"}
-      </button>
+    <form onSubmit={handleSubmit}>
+      <SurfaceCard className="p-6 sm:p-8">
+        <div className="mb-6">
+          <p className="text-sm font-medium text-slate-500">ورود به حساب</p>
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">خوش برگشتی</h2>
+          <p className="mt-3 text-sm leading-6 text-slate-600">
+            با حساب کاربری تعریف‌شده وارد شو تا به پروژه‌ها و فضای کاری خودت دسترسی داشته باشی.
+          </p>
+        </div>
+
+        <div className="space-y-4">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="username" className="text-sm font-medium text-slate-700">
+              نام کاربری
+            </label>
+            <input
+              id="username"
+              name="username"
+              type="text"
+              required
+              autoComplete="username"
+              dir="ltr"
+              className={inputClassName}
+              placeholder="admin"
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label htmlFor="password" className="text-sm font-medium text-slate-700">
+              رمز عبور
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              dir="ltr"
+              className={inputClassName}
+              placeholder="••••••••"
+            />
+          </div>
+        </div>
+
+        {error ? (
+          <div className="mt-4 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            {error}
+          </div>
+        ) : null}
+
+        <Button type="submit" size="field" fullWidth disabled={isPending} className="mt-6">
+          {isPending ? "در حال ورود..." : "ورود به پنل"}
+        </Button>
+      </SurfaceCard>
     </form>
   );
 }

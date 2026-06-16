@@ -1,7 +1,18 @@
 import Link from "next/link";
 import { LogoutButton } from "@/components/logout-button";
+import { Badge } from "@/components/ui/badge";
+import { buttonStyles } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { SurfaceCard } from "@/components/ui/surface-card";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { getProjectRoleLabel } from "@/lib/ui-labels";
+
+const dateFormatter = new Intl.DateTimeFormat("fa-IR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
 
 export default async function ProjectsPage() {
   const user = await requireUser();
@@ -33,37 +44,57 @@ export default async function ProjectsPage() {
         });
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-6 sm:px-6 lg:px-8">
-      <header className="flex flex-col gap-4 rounded-[2rem] bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm text-slate-500">پروژه‌ها</p>
-          <h1 className="mt-1 text-2xl font-semibold text-slate-950">سلام {user.name}</h1>
-          <p className="mt-2 text-sm text-slate-600">فهرست پروژه‌هایی که به آن‌ها دسترسی داری از اینجا نمایش داده می‌شود.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          {user.systemRole === "SYSTEM_ADMIN" ? (
-            <Link href="/admin" className="rounded-2xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50">
-              پنل ادمین
-            </Link>
-          ) : null}
-          <LogoutButton className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800" />
-        </div>
-      </header>
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+      <PageHeader
+        kicker="فضای کاری شما"
+        title={`سلام ${user.name}`}
+        description="پروژه‌هایی که به آن‌ها دسترسی داری از اینجا قابل مشاهده‌اند. هر کارت خلاصه‌ای روشن از وضعیت و نقش تو در همان پروژه را نشان می‌دهد."
+        actions={
+          <>
+            {user.systemRole === "SYSTEM_ADMIN" ? (
+              <Link href="/admin" className={buttonStyles({ variant: "primary" })}>
+                پنل ادمین
+              </Link>
+            ) : null}
+            <LogoutButton variant="secondary" />
+          </>
+        }
+      >
+        <Badge variant="strong" size="md">
+          {projects.length} پروژه
+        </Badge>
+        <Badge size="md">{user.systemRole === "SYSTEM_ADMIN" ? "دسترسی کامل" : "فهرست پروژه‌های فعال شما"}</Badge>
+      </PageHeader>
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {projects.length === 0 ? (
-          <div className="rounded-[2rem] border border-dashed border-slate-200 bg-white p-6 text-sm text-slate-500">
-            هنوز پروژه‌ای برای این کاربر ثبت نشده است.
-          </div>
+          <SurfaceCard className="border-dashed p-6">
+            <p className="text-base font-medium text-slate-900">هنوز پروژه‌ای برای این حساب ثبت نشده است.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-500">
+              بعد از تخصیص دسترسی یا ساخت پروژه، کارت‌های این بخش به‌صورت خودکار نمایش داده می‌شوند.
+            </p>
+          </SurfaceCard>
         ) : (
           projects.map((project) => {
             const role = user.systemRole === "SYSTEM_ADMIN" ? "PROJECT_MANAGER" : project.memberships[0]?.role;
+            const roleLabel = role ? getProjectRoleLabel(role as "PROJECT_MANAGER" | "EDITOR" | "VIEWER") : "بدون نقش";
 
             return (
-              <Link key={project.id} href={`/projects/${project.id}`} className="rounded-[2rem] bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                <p className="text-xs font-medium text-slate-500">{role}</p>
-                <h2 className="mt-3 text-lg font-semibold text-slate-950">{project.name}</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{project.description || "بدون توضیح"}</p>
+              <Link key={project.id} href={`/projects/${project.id}`}>
+                <SurfaceCard variant="interactive" className="h-full p-5 sm:p-6">
+                  <div className="flex items-start justify-between gap-3">
+                    <Badge>{roleLabel}</Badge>
+                    <span className="text-sm text-slate-400">مشاهده</span>
+                  </div>
+
+                  <h2 className="mt-5 text-lg font-semibold tracking-tight text-slate-950">{project.name}</h2>
+                  <p className="mt-3 text-sm leading-7 text-slate-600">{project.description || "برای این پروژه هنوز توضیحی ثبت نشده است."}</p>
+
+                  <div className="mt-6 flex items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm text-slate-500">
+                    <span>آخرین بروزرسانی</span>
+                    <span className="font-medium text-slate-700">{dateFormatter.format(project.updatedAt)}</span>
+                  </div>
+                </SurfaceCard>
               </Link>
             );
           })

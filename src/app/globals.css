@@ -1,26 +1,140 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f5f7fb;
+  --background-accent: #eef3fb;
+  --foreground: #111827;
+  --surface: #ffffff;
+  --surface-subtle: #f8fafc;
+  --muted: #4b5563;
+  --border: rgba(148, 163, 184, 0.24);
+  --accent: #2563eb;
+  --accent-soft: rgba(37, 99, 235, 0.14);
+  --accent-strong: #1d4ed8;
+  --accent-secondary: #7c3aed;
+  --dashboard-canvas: #f3f5f9;
+  --sidebar-start: #111827;
+  --sidebar-end: #1f2937;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--background);
 }
 
 body {
-  background: var(--background);
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top right, rgba(37, 99, 235, 0.08), transparent 22%),
+    radial-gradient(circle at top left, rgba(124, 58, 237, 0.06), transparent 18%),
+    linear-gradient(180deg, #f8fafc 0%, #f5f7fb 55%, #eef2f7 100%);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+::selection {
+  background: #dbeafe;
+  color: var(--foreground);
+}
+
+@layer utilities {
+  .app-container {
+    @apply mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8;
+  }
+
+  .bg-primary-grad {
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 55%, #7c3aed 100%);
+  }
+
+  .section-accent {
+    @apply relative inline-flex items-center gap-2 text-sm font-medium text-slate-500;
+  }
+
+  .section-accent::before {
+    content: "";
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #60a5fa, #2563eb);
+    box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.12);
+  }
+
+  .field-label {
+    @apply text-sm font-medium text-slate-700;
+  }
+
+  .field-control {
+    @apply h-11 rounded-xl border border-slate-300 bg-slate-50 px-4 text-sm text-slate-950 outline-none transition placeholder:text-slate-400;
+  }
+
+  .field-control:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+    background: white;
+  }
+
+  .field-area {
+    @apply rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400;
+  }
+
+  .field-area:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+    background: white;
+  }
+
+  .placeholder-dir::placeholder {
+    text-align: start;
+  }
+
+  html[dir="rtl"] .placeholder-dir::placeholder {
+    text-align: end;
+  }
+
+  .dashboard-shell {
+    background: var(--dashboard-canvas);
+  }
+
+  .dashboard-sidebar {
+    background-image: linear-gradient(180deg, var(--sidebar-start) 0%, var(--sidebar-end) 100%);
+  }
+
+  .dashboard-nav-item {
+    @apply flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-slate-300 transition-all duration-200 hover:bg-white/6 hover:text-white;
+  }
+
+  .dashboard-nav-item-active {
+    @apply bg-blue-900/30 text-blue-300;
+  }
+
+  .dashboard-topbar {
+    @apply sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur;
+  }
+
+  .dashboard-table-shell {
+    @apply overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg;
+  }
+
+  .dashboard-stat-card {
+    @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-sm;
+  }
 }
